@@ -1,60 +1,32 @@
-# PowerContext Handbook
+# PowerContext 工程手册
 
-> 状态：已建仓规划中 —— 后续通过回溯 `oceanbase/powercontext` 历史 Issue 与 PR 进行提炼填充。
+这本手册写给修改、评审和维护 PowerContext 的人。它从项目的公开讨论回到源码，解释设计取舍的来由、修改行为所需的证据，以及跨模块问题该由谁核实。
 
-## 目标与定位
+## 全书导航
 
-本仓库用于沉淀 [`oceanbase/powercontext`](https://github.com/oceanbase/powercontext) 的工程共识、决策偏好与领域知识手册。
+| 正在做什么 | 先看 | 接着查 |
+| --- | --- | --- |
+| 写新需求，决定是否先提 RFC | [工程落地与演进](practices/engineering-and-delivery.md#什么时候先写-rfc) | 对照[决策偏好总览](decisions/preferences-and-biases.md)中的相近取舍 |
+| 提 PR 前，确定要补哪些测试 | [工程实践](practices/README.md) · [测试分层与实证尺度](practices/testing-and-verification.md) | 涉及多个调用端时，查[跨端协同](practices/cross-surface-coordination.md) |
+| 评审 PR，决定是否要求修改 | [评审导读](review/README.md) · [阻塞与非阻塞的分界](review/blocking-vs-nonblocking.md) | 按改动的模块查[踩坑清单](review/common-pitfalls.md) |
+| 改公开接口、准备迁移或发版 | [开发规范](rules/README.md) · [编码与接口契约](rules/coding-and-contracts.md) | 查[设计提案、公开文档与运维迁移](rules/docs-rfcs-and-ops.md)的验收依据 |
+| 定位故障，确认哪一层能提供证据 | [系统结构图](domain/README.md) · [模块职责与开放问题](domain/system-boundaries.md) | 查[核心概念与状态不变量](domain/glossary-and-concepts.md)，区分准备、交付和接收 |
 
-虽然 `powercontext` 仓库内已有 `AGENTS.md` 和 `REVIEW.md` 等静态基线文件，但它们主要回答「代码表面怎么写、不能犯什么低级错误」。真正决定一个项目走向和日常交付标准的，往往不只是代码规范本身，还包括大量散落在历史 GitHub Issue、PR 正文、行内 Review 评论与方案争论里的**决策问题、决策偏好、工程实践以及方案选择倾向**。
+[决策导读](decisions/README.md)列出了每项决定的原始争议，也可以按问题直接读。
 
-本手册的目标就是把这些「只可意会或散落各处」的隐性判断系统性地打捞出来，形成一份可检索、可溯源、能让人类开发者和 AI Agent 直接对齐项目「真实品味与取舍底线」的参考基线。
+- 谁能批准或放行？[候选审批权](decisions/001-review-authority.md) · [Gateway 发送与释放](decisions/002-gateway-admission.md)
+- 哪些数据要保留？[数据库接入与迁移](decisions/003-storage-and-migrations.md) · [记忆与来源证据](decisions/004-memory-and-evidence.md)
+- 怎样确认准备和交接？[准备回执](decisions/005-preparation-receipts.md) · [Handoff 换窗](decisions/006-handoff-rollover.md)
+- 谁管理进程和版本？[独立运维工具](decisions/007-desktop-ops.md) · [插件重载](decisions/008-plugin-reload.md)
 
-## 重点提炼的四个维度
+## 资料范围与读法
 
-1. **决策偏好与方案选择倾向（不止看代码对错，更看为什么选 A 不选 B）**
-   - 面对多套都能跑通的技术方案时，维护者普遍倾向哪一种（例如：优先追求架构收敛与单点权威，还是优先保持模块解耦与独立演进）。
-   - 面对冲突权衡时的默认站位：比如「向后兼容 vs 果断拒绝旧输入」「显式失败直接报错 vs 静默降级兜底」「宁可删除低收益功能还是继续打补丁」「多端能力强一致 vs 允许按宿主差异裁剪」。
-   - 核心业务边界与架构争议出现时，最终拍板的真实逻辑与一票否决红线。
+资料覆盖 `oceanbase/powercontext` 截至 **2026-12-02** 快照中可见的全部 **1,432 条拉取请求和 801 条议题**。从中建立了 738 条高信息量记录的索引，重点精读有争议、返工或明确决定的正文、正式评审、行内对话和结案留言，并沿讨论回查相关实现。全量是采集口径，文中案例是精选样本。案例数量不代表某类缺陷的发生率。
 
-2. **工程实践习惯（团队平时默认怎么干活）**
-   - 需求拆解、方案验证、测试分层（真实集成环境 vs Mock）、故障隔离、配置与兼容性演进的实际做法。
-   - 跨端协作（Python Client、HTTP/MCP 接口、Rust Gateway、Desktop 等）时的落地顺序与同步习惯。
+源码统一固定在上游主干提交 `07f419041a7a3a53d9671e44f1bb74069c19e38c`。源码链接指向这一版本，讨论链接定位到原单或具体发言。归档日的单据状态和固定提交的实现各有时间边界。[固定版本的项目说明](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/README_CN.md) [固定版本的评审约定](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/REVIEW.md)
 
-3. **PR 评审真实尺度（Review Bar）**
-   - 哪些问题会被直接 Request Changes 打回（阻塞缺陷），哪些只是非阻塞设计建议（Design Note）。
-   - 跨端或跨模块改动时，Reviewer 最习惯追问和核查的高频踩坑点。
+- **已合入**的拉取请求记录了被接受的改动。若合入的是设计提案，还需看实施与发布证据，才能承诺用户可用。
+- **关闭未合入**的拉取请求保留了反例、放弃原因或拆分建议。**已关闭**的议题须读结案理由，它可能已修复，也可能被替代或延期。
+- **开放**表示仍在讨论或评审。某个版本曾获批准、曾被要求修改，都只描述那一轮评审。正文会说明哪些发现已复核，哪些仍待决定。
 
-4. **代码规范与领域常识**
-   - 超越通用语法之上的项目特定编码惯用法与禁忌。
-   - 代码里读不出来的核心术语定义、系统职责边界与状态不变量。
-
-## 计划实施路径
-
-1. **历史巡检**：批量拉取 `oceanbase/powercontext` 过往的 Issue 与 PR（含正文、行内 Review 线程与普通讨论评论）。
-2. **清洗与聚类**：剔除机器通知和模板噪音，重点识别「产生过分歧、推翻重来、明确表态偏好或最终拍板」的高信息密度讨论，按决策偏好、工程实践、评审尺度与代码规范归类。
-3. **差异对照**：与现有 `REVIEW.md`、`AGENTS.md` 逐项比对，补齐静态规则文档覆盖不到的隐性取舍与实战偏向。
-4. **结构化落盘**：按模块输出手册正文，每条偏好、实践和决策尽量附带原始 Issue/PR 编号及关键讨论上下文作为依据。
-
-## 拟定目录结构
-
-```text
-powercontext-handbook/
-├── README.md        # 总览、目标与实施路线图
-├── domain/          # 领域术语、系统职责边界与核心不变量
-├── decisions/       # 架构决策记录（ADR）、决策偏好与方案选择倾向
-├── practices/       # 工程实践习惯（测试、兼容、跨端落地与演进策略）
-├── rules/           # 硬性编码规范与项目特定惯用法
-└── review/          # 真实 PR 评审尺度、阻塞红线与高频踩坑项
-```
-
-## 使用原则
-
-手册记录的是基于历史真实讨论提炼出的共识与偏好基线，仅供参考。若与当前仓库真实代码现状或维护者最新明确决策冲突，以代码现状和最新决策为准。
-
-## 待办事项（晚点实施）
-
-- [ ] 确定首轮拉取范围（例如先覆盖近 6 个月带人工 Review 的已合入 PR 与高讨论 Issue，还是全量拉取）。
-- [ ] 运行脚本批量抓取 `oceanbase/powercontext` 的 Issue/PR 正文与评论数据。
-- [ ] 重点梳理出维护者的「决策偏好清单」与「方案选型倾向矩阵」。
-- [ ] 生成 `domain/`、`decisions/`、`practices/`、`rules/`、`review/` 初稿并附上原单号溯源。
+本手册仅供参考。处理当前变更时，以对应版本的源码行为和维护者最新公开决定为准。涉及正式评审或合并权限，另查项目治理与任命。[治理约定](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/GOVERNANCE.md) [模块维护名单](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/MAINTAINERS.md)
