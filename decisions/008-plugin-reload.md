@@ -1,0 +1,17 @@
+# 008　插件按已验证的目录快照切换版本
+
+## 决策背景
+
+最初加载插件要重启 Server。集中部署希望在线更新插件、升级插件自己的数据，并让客户端发现其 HTTP 路由和 MCP 工具。直接从部署目录重新导入实现很简短，但一个仍在处理中的旧请求可能读到新版文件，不同 Server 进程也可能提前清掉对方还在用的版本。这里需要明确“这个请求用的是哪一版”。[PR #2579（MERGED）](https://github.com/oceanbase/powercontext/pull/2579) [PR #2638（MERGED） · 跨进程快照占用](https://github.com/oceanbase/powercontext/pull/2638#discussion_r4570664086) [PR #2638（MERGED） · 在途调用读到新版](https://github.com/oceanbase/powercontext/pull/2638#discussion_r4579642799)
+
+## 从目录变化到版本切换
+
+两轮扫描得到相同内容摘要且与在用版本不同时，复制出只读快照，在快照上检查、启动新宿主并准备注册，最后才替换旧注册。两轮扫描都找不到目录才移除插件。插件目录本身可用符号链接切换部署目标。目录内部指向本插件的链接要复制其内容，越出目录则检查失败。各 Server 进程保有自己的快照，清理时看进程持有的锁。在用版本不能因别的进程启动或回收旧目录而消失。[PR #2638（MERGED）](https://github.com/oceanbase/powercontext/pull/2638) [PR #2638（MERGED） · 注册失败保留旧版](https://github.com/oceanbase/powercontext/pull/2638#discussion_r4570664089)
+
+## 评审怎样划界
+
+frf12 复查时，真实 Server 上跨版本读文件的问题已修。遇到循环链接的坏插件也只能使自己加载失败，不能连带正常插件或 Server。另一组复现针对插件 OpenAPI 的嵌套模型、同名组件及引用归属，必须从 Server 对外返回的契约查。相同评审把 MCP 工具与保留参数的命名说明交给教程，明确这两条意见无需另改框架。[PR #2638（MERGED） · 循环链接隔离复核](https://github.com/oceanbase/powercontext/pull/2638#discussion_r4582578921) [PR #2638（MERGED） · 模型引用复核](https://github.com/oceanbase/powercontext/pull/2638#discussion_r4582578667) [PR #2638（MERGED） · 框架修改与教程建议](https://github.com/oceanbase/powercontext/pull/2638#pullrequestreview-5912190507 "frf12 · No framework changes or additional validation are requested for those two points.")
+
+## 已修订的例外
+
+合入后的 RFC 按运行行为校正过。单个请求超时只取消该请求并返回 504。心跳消失才到终止宿主的级别，届时仍在处理的请求返回 503。直接显示或检索插件内容遇到不可用会失败，但准备上下文允许省略该插件片段，其他片段仍可用，回执记录原因。插件负责让索引片段与已提交 Artifact 内容一致，可复用现有读接口。维护者分别用真实插件宿主核对超时顺序、审查已提交内容的读取边界。[PR #2659（MERGED） · 真实宿主的超时顺序](https://github.com/oceanbase/powercontext/pull/2659#pullrequestreview-5910450361) [PR #2659（MERGED） · 索引一致性归属](https://github.com/oceanbase/powercontext/pull/2659#pullrequestreview-5911716595) [PR #2659（MERGED）](https://github.com/oceanbase/powercontext/pull/2659)
