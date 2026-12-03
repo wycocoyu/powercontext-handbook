@@ -14,4 +14,16 @@
 
 ## 后来的提案与适用边界
 
-按 Scope 为例行生成的 Experience 或 Skill 打开自动发布，是后来另提的策略。hidb4ai 把两个问题分开处理。Desktop 生成契约和主干冲突，需在合并结果上验证。管理员主动开启与“经独立效果验证才批准”之间的差距则是非阻塞的设计意见，原需求中未做的部分要另行跟踪或修订验收范围。截至快照，该实现仍在评审。此案说明 Server 掌握的是发布与授权规则，宿主提示、模型建议和管理员的策略选择各有明确效力。[PR #2936（OPEN） · 合并条件与非阻塞意见](https://github.com/oceanbase/powercontext/pull/2936#pullrequestreview-6143829127 "hidb4ai · Please track those requirements separately or explicitly revise the issue's acceptance scope.")
+在受审提交 `8eff5793`，Scope 自动批准仍是开放提案。默认类型列表为空，管理员可为指定 Scope 选入例行生成的 Experience 或 Skill。评审要求先解决 Desktop 契约冲突，将缺少独立效果验证列为非阻塞设计意见。此后作者报告已同步主干、重生成清单，并用安装包复核 13 项 Desktop HTTP 操作。截至归档，该回报来自作者，整单仍开放。[PR #2936（OPEN） · 该轮合并条件与设计意见](https://github.com/oceanbase/powercontext/pull/2936#pullrequestreview-6143829127) [PR #2936（OPEN） · 作者后续装包复核](https://github.com/oceanbase/powercontext/pull/2936#issuecomment-7343358398)
+
+## 谁批准什么
+
+| 对象 | 谁作决定 | 凭什么生效 |
+| --- | --- | --- |
+| Server 制品候选 | 有 `scope.review` 的身份 | 对候选另行批准，可与提交者同一身份。[Issue #1391（CLOSED） · 结案依据](https://github.com/oceanbase/powercontext/issues/1391#issuecomment-6571888626) |
+| pc-mate 社区外发 | 配置的维护者 | 批准一条持久保存的待发动作，绑定目标、确切正文和当时的 case 版本。控制器发送前复核，结果未知时停止自动重发。[待发动作核对](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/pc-mate/src/outbox.rs#L242-L275) |
+| 确认问题已解决 | 由报告人确认并提供证据 | 控制器从实际来信读取版本、环境、观察结果与证据引用。PR 合入只记为进展。[批准与结案流程](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/pc-mate/README.md#L71-L83) |
+
+固定版 pc-mate 只能提出只读代码方案。默认 `observe` 模式连确认命令也不执行。模型看到的标题和历史对话都不能替代当事人发出的命令。在实施 PR 的 `c59dc78f` 一轮，评审确认先前四项已修，同时仍要求修改复发案件等其他问题。[PR #2921（MERGED） · 命令取自真实来信](https://github.com/oceanbase/powercontext/pull/2921#discussion_r4741468726) [PR #2921（MERGED） · 分轮复核](https://github.com/oceanbase/powercontext/pull/2921#pullrequestreview-6143754185) [默认模式与代码提案](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/pc-mate/README.md#L18-L52)
+
+另一份文档 RFC 在 `dccb8ce9` 改提由部署授权、脱敏后外发，评审提醒其 PR 描述仍是早期逐项审批方案。这一轮只改设计文字，不能据此为固定版程序打开外发。[PR #2919（OPEN） · 开放 RFC 的后期修订](https://github.com/oceanbase/powercontext/pull/2919#pullrequestreview-6143626355)

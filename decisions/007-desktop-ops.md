@@ -8,9 +8,19 @@
 
 服务维护涉及持续的安装、状态查询和卸载，公开命令定在 `powercontext service`。从同一讨论里剥离了另一项要求，即配置传递可单独处理，无须作为服务接口正式可用的先决条件。Desktop 选择 Tauri、受约束的 Rust 宿主和独立的 Python Server。关闭界面不应改变 Server 的生命周期。若把修复工具装在被修的解释器中，解释器一旦缺失，连检查注册信息都做不到。[PR #1299（MERGED） · 生命周期命令](https://github.com/oceanbase/powercontext/pull/1299#discussion_r3828233098) [PR #1299（MERGED） · 分离配置传递](https://github.com/oceanbase/powercontext/pull/1299#discussion_r3828233095) [PR #1455（MERGED）](https://github.com/oceanbase/powercontext/pull/1455) [PR #2190（MERGED）](https://github.com/oceanbase/powercontext/pull/2190)
 
-## 实施决定
+## 独立 Ops 与原生桥
 
-Ops 有独立运行环境。可信启动方固定目标解释器、Server 版本和状态目录。界面先展示计划，确认后执行，不能在请求中改选任意可执行文件。Ops 持久保存操作尝试和结果。断线或重开界面后按操作引用查询。若原生命令可能还在执行，就阻止后续变更，直到能够核实结果。已保存的 Desktop 连接配置也只供选择，激活连接与 Scope 由用户显式完成。[PR #2190（MERGED）](https://github.com/oceanbase/powercontext/pull/2190) [主干的目标绑定与操作恢复](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/docs/zh/docs/operate/local-server-ops.md) [主干的连接与重开行为](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/desktop/README.zh.md)
+Ops 有独立运行环境。可信启动方固定目标解释器、Server 版本和状态目录。设计要求接入 Ops 的界面先展示计划，用户确认后才执行。原生桥已实现受约束的调用，调用方不能在请求中改选任意可执行文件。[Desktop 原生桥](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/desktop/src-tauri/src/ops_bridge.rs) Ops 持久保存操作尝试和结果。断线或重开界面后按操作引用查询。若原生命令可能还在执行，就阻止后续变更，直到能够核实结果。已保存的 Desktop 连接配置也只供选择，激活连接与 Scope 由用户显式完成。[PR #2190（MERGED）](https://github.com/oceanbase/powercontext/pull/2190) [主干的目标绑定与操作恢复](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/docs/zh/docs/operate/local-server-ops.md) [主干的连接与重开行为](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/desktop/README.zh.md)
+
+## 固定版本的界面接通了哪些操作
+
+| 用户动作 | 产品模式下的实际入口 |
+| --- | --- |
+| 保存连接 | 连接编辑器保存配置。用户明确激活已有 Server，再选择可访问的 Scope。[连接与身份](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/desktop/README.zh.md#L47-L59) |
+| 读取记忆 | 激活后在所选 Scope 搜索并读取精确修订。运维就绪探测被拒时，按原有业务权限判断能否继续。[记忆页入口](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/desktop/README.zh.md#L9-L19) [PR #2361（MERGED） · 就绪观察与业务授权](https://github.com/oceanbase/powercontext/pull/2361#pullrequestreview-5772325500) |
+| 安装本机服务 | 总览只在 `previewMode` 启用，服务页只在 `model.simulated` 启用。两处回调都等待计时器再更新界面。产品模式显示不可用并禁用安装按钮。[总览回调](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/desktop/ui/src/app/App.tsx#L804-L834) [服务页回调](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/desktop/ui/src/app/ServiceAgentWorkspace.tsx#L1108-L1134) [按钮条件](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/desktop/ui/src/app/LocalServiceDeploymentDialog.tsx#L145-L165) |
+
+预览安装结束只能证明预览界面走完。主张已在本机安装，需要从实际用户入口追到原生调用，再查受管服务的操作结果。桌面重构的评审也用真实操作来区分产品反馈和模拟反馈。[PR #2730（MERGED） · 产品模式的操作边界](https://github.com/oceanbase/powercontext/pull/2730#discussion_r4649109173)
 
 ## 两种不同的验收
 
