@@ -10,6 +10,12 @@
 2. 在原会话准备并检查 Handoff，按需提交。宿主打开或重置新会话，绑定原 Scope，交付精确的准备值或已提交修订。若用 `latest` 选择，也只在原 Scope 内解析为具体对象。[PR #1783（MERGED） · 新窗交付顺序](https://github.com/oceanbase/powercontext/pull/1783#discussion_r4237471119)
 3. 接收方重查精确对象、可读证据、现场状态、可用能力和授权，记录接收回执，再依据当前请求继续。窗开了、值送达了，都还不能推断接收方已经接受。跨端验收特意不给接收方原始会话记录。[PR #1783（MERGED） · 接收与恢复](https://github.com/oceanbase/powercontext/pull/1783#discussion_r4237471930) [Issue #1358（CLOSED）](https://github.com/oceanbase/powercontext/issues/1358)
 
+## 接收后再查两轮压缩是否保真
+
+接收回执确认了对象。若要验证摘要有没有改变原意，可以给第一轮一条假设、一条支持它的观察，再留一个具体的证据缺口。让第二个会话只看第一次交接的结果，再写一次 Handoff。逐轮对照结构字段和正文。两处都应把假设写成待验证，保留支持它的观察，并说清哪份材料还缺。若字段仍写待验，正文却用了确定语气，就已失真。[Issue #2559（CLOSED） · 两次压缩与跨字段一致性](https://github.com/oceanbase/powercontext/issues/2559#issuecomment-7002243247)
+
+这是历史讨论建议的验收。议题已关闭，拟增加 `kind` 与 `basis` 的窄化草案也已关闭未合入。固定版 `HandoffOmission` 记录文本和可选引用。跨 Handoff、Dream 与 Topic 保留判断状态，仍需另有实施证据。[Issue #2559（CLOSED） · 讨论范围](https://github.com/oceanbase/powercontext/issues/2559#issuecomment-6748134651) [PR #2723（CLOSED，未合入）](https://github.com/oceanbase/powercontext/pull/2723) [实际字段](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/src/powercontext/builtin/artifacts/handoff/models.py#L218-L226)
+
 ## 失败后从哪里恢复
 
 在接收确认前保留可用的原会话。已提交对象可从原 Scope 历史按精确修订重试。只有准备值且传递载体丢失时，回到仍可用的原会话重新准备。宿主缺信号时不能把 `rollover_reasons` 当作探测器。这个设计允许不同宿主采用不同换窗方式，也给旧调用保留了缺省空列表的行为。[PR #1783（MERGED） · 接收与恢复](https://github.com/oceanbase/powercontext/pull/1783#discussion_r4237471930) [PR #1783（MERGED）](https://github.com/oceanbase/powercontext/pull/1783)

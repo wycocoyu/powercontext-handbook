@@ -6,8 +6,9 @@ PowerContext 保存证据和可复用的工作结果，让下一次会话能按�
 flowchart LR
     Host["代理宿主与集成"] -->|采集、准备、交接| API["Server 的 HTTP / MCP"]
     Desktop["桌面端"] -->|公开接口| API
-    Desktop -->|展示计划、确认| Ops["独立 Ops"]
+    Desktop -.->|接入后的设计职责| Ops["独立 Ops"]
     Ops -->|管理本机服务| Server["Server 进程与运行时"]
+    Runner["设备 runner"] -->|主动拉取采集目标| API
     API --> Server
     Server --> Core["Core 协议与内置领域服务"]
     Core -->|证据、修订、决定| DB["SQLite / seekDB / OceanBase"]
@@ -18,6 +19,8 @@ flowchart LR
     GW -->|发送前、释放前取裁决| API
     GW -->|发送已准入的载荷| Model["上游模型"]
 ```
+
+虚线表示接入 Ops 后由 Desktop 展示计划、请用户确认的设计职责。固定版安装弹窗只在模拟预览启用。[桌面实际入口](../decisions/007-desktop-ops.md#固定版本的界面接通了哪些操作) 设备 runner 向 Server 发起连接。目标和进度由中央 Server 管理。[采集时序与提交条件](../decisions/009-source-collection.md)
 
 图中的持久层列出可选后端。检索投影可持久化并重建，准备回执则来自一次请求。Gateway 只在经过它的模型通道上执行裁决。本机 Ops 即使无法连接 Server 的 HTTP 接口，仍可检查服务注册。[Gateway 执行边界](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/gateway/README.md) [本机 Ops 目标与进程](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/docs/zh/docs/operate/local-server-ops.md) [知识库页面与宿主](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/frontend/knowledge-base/README.md)
 

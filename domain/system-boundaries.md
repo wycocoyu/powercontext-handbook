@@ -9,10 +9,27 @@
 | 持久层与迁移 | SQLite、嵌入式 seekDB、OceanBase MySQL 模式各维护实际结构、事务及索引。保留 Source 材料、不可变修订和处理进度，能从权威记录重建投影。 | 启动检查就绪与兼容性，结构转换交给显式迁移。SQLite 上的行为不能替代原生后端的索引、布局、断点恢复或旧包升级验收。[数据库就绪检查](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/src/powercontext/builtin/persistence/migrations/server_readiness.py) [迁移与后端支持](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/docs/zh/docs/operate/database-migrations.md) [PR #2168（MERGED）](https://github.com/oceanbase/powercontext/pull/2168#pullrequestreview-5641652176) |
 | Rust Gateway | 处理模型协议、渲染载荷、执行 Core 裁决，管理实际发送、缓冲、取消和响应交付。 | 目标与有效期来自受信裁决，传输层报告结果不明时不重放。策略决定留在 Core。进程级模拟上游只能证明本段传输。[执行器](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/gateway/crates/pc-gateway-core/src/executor.rs) [PR #2307（MERGED）](https://github.com/oceanbase/powercontext/pull/2307#pullrequestreview-5710255070) [PR #2630（MERGED）](https://github.com/oceanbase/powercontext/pull/2630) |
 | Python Client、HTTP 与 MCP | Client 对运行中的 Server 做类型化调用，HTTP 以 OpenAPI 为公开契约，MCP 将其中选定操作投影成工具。 | 缺某工具需查能力声明。在工具上标写操作、提示确认，都不能替代 Server 的权限检查。公开包导出和实际服务路由都要可用。[接口清单](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/docs/zh/docs/develop/interfaces.md) [Server 的 MCP 入口](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/src/powercontext/server/mcp.py) [PR #1949（MERGED）](https://github.com/oceanbase/powercontext/pull/1949#discussion_r4284741962) [PR #2041（MERGED）](https://github.com/oceanbase/powercontext/pull/2041) |
-| Desktop 与独立 Ops | 桌面端保存连接、展示状态和计划，在用户确认后通过原生桥调用 Ops。Ops 有自己的解释器、可信目标绑定和持久操作结果，可检查受管 Server。 | 界面关闭不决定 Server 生命周期，渲染进程也不能替换任意可执行文件。断线后按原操作引用查结果。安装、数据库迁移与启动分别验收。[原生桥](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/desktop/src-tauri/src/ops_bridge.rs) [Ops 目标协议](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/docs/zh/docs/operate/local-server-ops.md) [PR #2190（MERGED）](https://github.com/oceanbase/powercontext/pull/2190) |
-| 前端、Dashboard 与插件 | Server 提供 Dashboard 外壳。知识库的 React 源编译为随插件提交的静态资源。页面经宿主桥访问 API，插件在专属存储管理文档业务数据。框架掌握公共制品写入、授权和版本前置条件。 | 页面按精确 Scope、文档与修订读取，编辑用制品接口。生产运行无需另起前端服务。插件更新若加载失败，已工作的注册应继续提供服务。[知识库前端与产物](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/frontend/knowledge-base/README.md) [插件开发接口](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/docs/zh/docs/develop/plugins.md) [PR #2638（MERGED）](https://github.com/oceanbase/powercontext/pull/2638#discussion_r4570664089) [PR #2616（MERGED）](https://github.com/oceanbase/powercontext/pull/2616#issuecomment-6874613922) |
+| Desktop 与独立 Ops | 产品模式能保存和激活连接、读取所选 Scope 的记忆。安装弹窗只在预览中模拟。原生桥已存在，设计由 Desktop 展示计划并确认。Ops 有自己的解释器、可信目标绑定和持久操作结果，可检查受管 Server。 | 界面关闭不决定 Server 生命周期，渲染进程也不能替换任意可执行文件。断线后按原操作引用查结果。安装、数据库迁移与启动分别验收。[桌面入口与独立 Ops](../decisions/007-desktop-ops.md#固定版本的界面接通了哪些操作) [原生桥](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/desktop/src-tauri/src/ops_bridge.rs) [Ops 目标协议](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/docs/zh/docs/operate/local-server-ops.md) [PR #2190（MERGED）](https://github.com/oceanbase/powercontext/pull/2190) |
+| 前端、Dashboard 与插件 | Server 提供 Dashboard 外壳。知识库的 React 源编译为随插件提交的静态资源。页面经宿主桥访问 API，插件在专属存储管理文档业务数据。框架掌握公共制品写入、授权和版本前置条件。 | 页面按精确 Scope、文档与修订读取，编辑用制品接口。解析结果另按内容、格式和解析器版本辨认。[分块位置对照](../review/common-pitfalls.md#知识库解析的分块位置) 生产运行无需另起前端服务。插件更新若加载失败，已工作的注册应继续提供服务。[知识库前端与产物](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/frontend/knowledge-base/README.md) [插件开发接口](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/docs/zh/docs/develop/plugins.md) [PR #2638（MERGED）](https://github.com/oceanbase/powercontext/pull/2638#discussion_r4570664089) [PR #2616（MERGED）](https://github.com/oceanbase/powercontext/pull/2616#issuecomment-6874613922) |
 
 **技术分层与正式维护名单的粒度不同。** 名单把公共 API、SDK、存储迁移、插件框架等列入 Core。Rust 模型转发归 Gateway，桌面安装与平台适配归 Desktop，知识库前后端及业务存储归知识库。另有使用这些服务的社区机器人 pc-mate。独立网站、CI 等无法归入具体模块时可用 other 兜底。现任负责人及正式权限以维护名单和治理文件为准。[模块维护登记](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/MAINTAINERS.md) [正式评审权限](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/GOVERNANCE.md)
+
+## 持久层该用哪种恢复方式
+
+| 想恢复什么 | 用什么 | 重开后核对什么 |
+| --- | --- | --- |
+| 整个部署或指定时间点 | 后端原生备份与部署配置 | 按部署恢复目标核实库、绑定与运行环境。 |
+| 搬指定的完整 Scope | 可移植逻辑归档 | 按旧引用读取同一修订，按承诺搜索，重复恢复仍指向同一对象。 |
+| 升级现有数据库 | 针对原后端和来源版本的迁移 | 读旧数据，写新数据，再验重启与中断续跑。 |
+
+逻辑归档保存领域身份、历史和证据。访问绑定留在部署侧，派生索引在目标端重建。归档校验和正确只说明字节相符。若回执仍是 `projections_ready=false`，即使权威记录已提交，正常 Server 也会拒绝启动，须以同一归档在显式恢复入口续跑。[PR #1561（MERGED） · 跨后端搬迁的取舍](https://github.com/oceanbase/powercontext/pull/1561#discussion_r4324379106) [PR #1561（MERGED） · 已入库却搜不到](https://github.com/oceanbase/powercontext/pull/1561#pullrequestreview-5599088021) [三种恢复目标](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/docs/zh/docs/operate/portable-archive.md#L16-L23) [未完成的回执](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/docs/zh/docs/operate/portable-archive.md#L159-L166) [历史升级](../decisions/003-storage-and-migrations.md)
+
+## 跨模块问题从哪里查
+
+- **采集。** 设备 runner 拉取指派目标，Server 验证注册身份并提交进度。[目标权限与事务](../decisions/009-source-collection.md)
+- **模型路由。** 订阅适配器还原响应语义，Gateway 执行 Core 的发送和释放决定。[订阅协议转换](../decisions/002-gateway-admission.md#换协议后谁决定已经完成)
+- **实验。** Evaluation 按每次尝试记录已知用量和可评分样本。下表 A9 描述生产推理记账。[实验用量账](../practices/testing-and-verification.md#失败回合的-token-怎么记)
+- **外发。** pc-mate 生成提案后，由维护者批准具体待发动作，报告人另行确认解决。[谁批准什么](../decisions/001-review-authority.md#谁批准什么)
 
 ## 对照开放的架构议题
 

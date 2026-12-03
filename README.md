@@ -2,6 +2,10 @@
 
 这本手册写给修改、评审和维护 PowerContext 的人。它从项目的公开讨论回到源码，解释设计取舍的来由、修改行为所需的证据，以及跨模块问题该由谁核实。
 
+**本手册仅供参考。** 处理当前变更时，以对应版本的源码行为和维护者最新公开决定为准。涉及正式评审或合并权限，另查项目治理与任命。[治理约定](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/GOVERNANCE.md) [模块维护名单](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/MAINTAINERS.md)
+
+Claude、Codex 和 AGY 可从 [Agent 阅读入口](AGENTS.md)按任务先选两页。
+
 ## 全书导航
 
 | 正在做什么 | 先看 | 接着查 |
@@ -18,6 +22,9 @@
 - 哪些数据要保留？[数据库接入与迁移](decisions/003-storage-and-migrations.md) · [记忆与来源证据](decisions/004-memory-and-evidence.md)
 - 怎样确认准备和交接？[准备回执](decisions/005-preparation-receipts.md) · [Handoff 换窗](decisions/006-handoff-rollover.md)
 - 谁管理进程和版本？[独立运维工具](decisions/007-desktop-ops.md) · [插件重载](decisions/008-plugin-reload.md)
+- 设备由谁委派，检查点由谁提交？[Source 采集](decisions/009-source-collection.md)
+- 缓存前缀值不值得复用，哪些内容能作证？[缓存前缀抽取](decisions/010-cached-prefix-extraction.md)
+- 第 101 条还要不要比？[第七项偏好：限量前先确定承诺保留的集合](decisions/preferences-and-biases.md#七限量前先确定承诺保留的集合)
 
 ## 资料范围与读法
 
@@ -28,5 +35,3 @@
 - **已合入**的拉取请求记录了被接受的改动。若合入的是设计提案，还需看实施与发布证据，才能承诺用户可用。
 - **关闭未合入**的拉取请求保留了反例、放弃原因或拆分建议。**已关闭**的议题须读结案理由，它可能已修复，也可能被替代或延期。
 - **开放**表示仍在讨论或评审。某个版本曾获批准、曾被要求修改，都只描述那一轮评审。正文会说明哪些发现已复核，哪些仍待决定。
-
-本手册仅供参考。处理当前变更时，以对应版本的源码行为和维护者最新公开决定为准。涉及正式评审或合并权限，另查项目治理与任命。[治理约定](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/GOVERNANCE.md) [模块维护名单](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/MAINTAINERS.md)

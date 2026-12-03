@@ -18,4 +18,17 @@
 
 Core 确实不可达时，默认暂停流量。部署显式配置 `PC_GATEWAY_DEGRADE=passthrough`，且 Core 的保护设置允许时，才可作带标记的透传。鉴权失败、明确拒绝和畸形的检查响应没有这个待遇。工具循环则可以复用已经准备的原字节和位置，每次实际发送、释放仍要检查。frf12 当时要求宿主提供稳定的会话标识。关于后来增加的进程内重放键及其隔离限制，见[跨端协同](../practices/cross-surface-coordination.md#哪些对齐应当另开一单)。[PR #2307（MERGED） · 拒绝与断线](https://github.com/oceanbase/powercontext/pull/2307#discussion_r4438631923) [Issue #2406（CLOSED） · 更正范围与身份条件](https://github.com/oceanbase/powercontext/issues/2406#issuecomment-6582117923) [主干的断线规则](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/gateway/README.md)
 
+后台若要借同一模型前缀抽取记忆，另需核对本轮 Source 和缓存成本。[缓存前缀抽取](010-cached-prefix-extraction.md)
+
 未修改的 Codex 是另一个反例。frf12 起先同意在目标上补输出上限、为可核实来源的加密项设计显式许可。后来非强制路径已经可用，维护者决定延期强制保护模式下的支持。Issue 按不再计划关闭，配套 PR 关闭未合入。鉴权和 Scope 授权仍独立生效。这条讨论留下了取舍理由，也限定了哪些能力可以写入使用说明。[Issue #2420（CLOSED） · 最初接受的设计](https://github.com/oceanbase/powercontext/issues/2420#issuecomment-6589983206) [PR #2429（CLOSED，未合入） · 关闭未合入的决定](https://github.com/oceanbase/powercontext/pull/2429#issuecomment-6910396020 "frf12 · we will defer support for running it with enforcing inference protection and close this PR without merging.") [Issue #2420（CLOSED） · 延期结案](https://github.com/oceanbase/powercontext/issues/2420#issuecomment-6910399314)
+
+## 换协议后谁决定已经完成
+
+订阅账号决定能访问哪些上游模型与协议。固定版 Codex 订阅由 CLI 续期，只走 Responses。Gemini 接受 Chat 并转成非流式 Code Assist。Claude CLI 通道只承诺有条件的单轮文本。Core 在发送前检查最终请求，在释放前检查客户端将收到的内容。[各通道的路由、凭据与续期责任](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/gateway/SUBSCRIPTIONS.md#L3-L15)
+
+| 上游发生了什么 | 客户端应看到什么 |
+| --- | --- |
+| CLI 回了能解析的 JSON，也报了 `max_tokens` | 保留截断语义，让消费端决定能否续写。固定适配器把这类结果映射为未完成，即使 JSON 合法也不能当作完整生成。[PR #2562（MERGED） · 截断反例](https://github.com/oceanbase/powercontext/pull/2562#discussion_r4523270598) [停止状态映射](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/src/powercontext/builtin/inference/claude_cli.py#L138-L159) |
+| 订阅协议将工具命名空间压成单个名字 | 每次请求保存无歧义的映射，返回时恢复原命名空间和工具名，再作释放检查并交付 JSON 或事件流。无法唯一回译的名字应拒绝。工具调用也须保留供应方的失败终止原因。[PR #2563（MERGED） · 回译反例](https://github.com/oceanbase/powercontext/pull/2563#discussion_r4523282021) [PR #2562（MERGED） · 工具与失败状态](https://github.com/oceanbase/powercontext/pull/2562#discussion_r4568305503) |
+
+实测范围也按路由记录。维护者曾用现有 Codex 和 GitHub 凭据基本连通，其余通道主要依靠夹具。后来整栈工具往返中 Codex 跑通，Copilot 当次收到 402，该次没有验证它的工具往返。[PR #2563（MERGED） · 实际账号覆盖](https://github.com/oceanbase/powercontext/pull/2563#issuecomment-6761288317) [PR #2563（MERGED） · 整栈验收范围](https://github.com/oceanbase/powercontext/pull/2563)

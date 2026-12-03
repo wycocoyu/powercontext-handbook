@@ -11,7 +11,9 @@
 
 ## 假宿主会漏掉什么，真实宿主又证明了什么
 
-早期 Codex 用例直接向钩子脚本投喂构造的事件。它可以固定参数处理，却跳过宿主何时发事件、何时信任钩子、何时完成 MCP 工具发现。新用例用隔离的主目录实际安装插件，由 `codex exec` 连接启用 Bearer 认证的 Server 和 SQLite。首轮评审即发现工具发现与第一次模型请求有时序竞争，连“审批拒绝”的断言都没走到。即使走过去，恢复后的搜索仍可能收到 422。hidb4ai 要求修改，后在 Linux、Codex 0.167.2、Python 3.12 的组合下复核到搜索完成，才批准。模型仍由固定响应驱动，因此能够重现授权时序，也明确限定了验证范围。[PR #2624（MERGED）](https://github.com/oceanbase/powercontext/pull/2624) [PR #2624（MERGED） · 工具发现时序](https://github.com/oceanbase/powercontext/pull/2624#pullrequestreview-5888561358) [PR #2624（MERGED） · 真实宿主复核](https://github.com/oceanbase/powercontext/pull/2624#pullrequestreview-5900491544 "hidb4ai · The real Codex flow now completes approval, session-scope binding, Memory writes and search on Linux")
+**夹具跳过了哪一步？** 直接向钩子脚本喂入事件，可以验证参数，却跳过宿主信任与 MCP 工具发现。后来用隔离主目录安装插件，让 `codex exec` 连接启用 Bearer 认证的 Server 和 SQLite。首轮评审发现第一次模型请求早于工具就绪，连审批拒绝的断言都没走到。[PR #2624（MERGED） · 工具发现时序](https://github.com/oceanbase/powercontext/pull/2624#pullrequestreview-5888561358)
+
+**什么算跑通？** 恢复授权后要实际写入并搜到记忆。早期版本走到搜索仍可能收到 422。修订后的 Linux、Codex 0.167.2、Python 3.12 组合才完成这条路径。模型使用固定响应，这次实测覆盖了真实宿主的授权与调用时序。[PR #2624（MERGED） · 复核环境和范围](https://github.com/oceanbase/powercontext/pull/2624#pullrequestreview-5900491544)
 
 Gateway 评审同样分层。hidb4ai 先用实际二进制、本地 HTTP 和脚本故障核对重复发送等问题。待 Core 拆分实现可用，又把真实 Core、Gateway、SQLite 和本地上游连起来，验证认证、注入与采集。评审特意保留了未覆盖项，包括真实供应方质量、计费和后台抽取。若结论涉及真实供应方，就要记录实际目标、模式、请求路径和观察结果。未合入的加密项方案即便有真实 API 试验，也不能据此声明产品支持该模式。[PR #2307（MERGED） · 组合进程验证](https://github.com/oceanbase/powercontext/pull/2307#pullrequestreview-5710416578) [PR #2429（CLOSED，未合入） · 关闭未合入的决定](https://github.com/oceanbase/powercontext/pull/2429#issuecomment-6910396020 "frf12 · we will defer support for running it with enforcing inference protection and close this PR without merging.")
 
@@ -20,6 +22,33 @@ Gateway 评审同样分层。hidb4ai 先用实际二进制、本地 HTTP 和脚�
 一次升级评审分别安装正式的 1.3.0 和 1.4.0，经各自 HTTP Server 写库，再运行候选 wheel。相同的目标软件，在 1.3.0 的 SQLite 和 OceanBase 走通，seekDB 的业务检查走通但暴露错误分类问题。1.4.0 在这三个后端都报 `unknown_baseline`。评审还回旧版本读取被拒绝的库，核对失败没有改数据。报告写明使用了真实生成与向量服务、关闭 Code、向量为 1024 维，并列出小样本无法证明的生产规模和远端备份恢复。这些是被打回的那个提交的结果，主干后续分别登记了两种发布来源。[PR #2168（MERGED） · 已发布安装包升级矩阵](https://github.com/oceanbase/powercontext/pull/2168#pullrequestreview-5641652176) [主干的已登记升级路径](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/docs/zh/docs/operate/database-migrations.md)
 
 另一个 seekDB 例子里，测试若一直持有引擎租约，就跳过了最后一个客户端关闭后的真实重启。回归用例移除保活租约，在事务已提交、日志未前进的断点中断，再查询真实中间修订，最后核对原内容和标签。结束版本号正确只能回答走到了哪儿，这个中间断言才能回答经过了哪条恢复路径。[PR #2328（MERGED）](https://github.com/oceanbase/powercontext/pull/2328)
+
+## Topic Memory 向量重建要由新进程接手
+
+这是更换 embedding profile 的开放设计验收样例。SQLite 受审提交 `98287a4d` 曾在 apply 成功后无法重启。OceanBase 的 `9275f2cc` 在改维失败时已失去旧索引，同维切换成功也可能留下一份过时的维护日志。[Issue #2612（OPEN）](https://github.com/oceanbase/powercontext/issues/2612) [PR #2615（OPEN） · SQLite 重启](https://github.com/oceanbase/powercontext/pull/2615#pullrequestreview-5888458162) [PR #2615（OPEN） · OceanBase 索引与日志](https://github.com/oceanbase/powercontext/pull/2615#pullrequestreview-5922664851)
+
+1. 对有可召回记忆的库做只读预演。核对数据库和日志没有写入，模型客户端也没有创建。
+2. 在暂存新向量时中断。用旧配置查询，核对仍能读原修订并召回原对象。
+3. 退出原进程。新维护进程只凭持久记录续跑。若后端不支持该转换，应在改动旧索引前拒绝，旧库仍可打开。
+4. 完成切换后重启真实 Server。按旧引用读原修订，用新 profile 召回同一对象，再核对物理索引、配置与迁移日志一致。
+
+重建 PR 在 `82b5ea07` 仍开放。此时主干已撤回合并记忆的历史别名召回，并保留已发布迁移资源。旧一轮对别名向量的要求只适用于那个受审分支。上述步骤供审查新方案，固定版本没有据此交付生产重建命令。[PR #2615（OPEN） · 复审时目标已变](https://github.com/oceanbase/powercontext/pull/2615#pullrequestreview-6143663543) [PR #2935（MERGED） · 撤回后的范围](https://github.com/oceanbase/powercontext/pull/2935#pullrequestreview-6124680445)
+
+## 失败回合的 token 怎么记
+
+WorkBuddy 评审原案中，本地模型每次返回 101 个输入、7 个输出 token，候选却引用了无效证据 ID。四次尝试都标为失败，旧报告把四份已知用量都丢了。固定版从已完成和生成失败的行取已知用量，有缺失时另标总量不完整。[PR #2122（MERGED） · 失败行复现](https://github.com/oceanbase/powercontext/pull/2122#discussion_r4358140119) [已知量与完整量](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/evaluation/memory/capture_ownership/src/powercontext_eval_capture_ownership/report.py#L323-L360)
+
+下面三行是复算示例。可评分数按有有效候选的行计，token 按供应方实际给出的数计。
+
+| 尝试 | 可评分 | 输入 token | 输出 token |
+| --- | ---: | ---: | ---: |
+| 生成成功且候选有效 | 1 | 80 | 6 |
+| 有响应，证据校验失败 | 0 | 101 | 7 |
+| 调用失败，供应方未给用量 | 0 | unknown | unknown |
+
+共 3 次尝试，1 次可评分。已知输入 181、输出 13，另有 1 次用量缺失，所以整组总用量未知。重放时另存完整原始捕获，给本轮输入标明发言归属，按完整事实匹配证据。“37 天”和“370 天”不能因检索到同一段文字就计作同一事实。冻结实验版本与输入，才有可比的污染率。生产投影仍有开放议题。[PR #2122（MERGED） · 污染探针反例](https://github.com/oceanbase/powercontext/pull/2122#discussion_r4358140107) [PR #2122（MERGED） · 冻结报告的范围](https://github.com/oceanbase/powercontext/pull/2122#pullrequestreview-5628821810) [Issue #2119（OPEN）](https://github.com/oceanbase/powercontext/issues/2119)
+
+恢复评测要按案例对照实际 MCP 调用和允许的重试次数。Experience 自动评分则要固定运行身份，把生成失败留在总尝试分母内，并隔离出可评分样本。脚本案例的复核没有重跑历史私有模型会话。[PR #2146（MERGED） · 九个脚本案例与范围](https://github.com/oceanbase/powercontext/pull/2146#pullrequestreview-5692126099) [PR #2315（MERGED） · 运行身份与失败隔离](https://github.com/oceanbase/powercontext/pull/2315#pullrequestreview-5710273825)
 
 ## 延迟指标必须有分母
 
