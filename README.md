@@ -2,7 +2,7 @@
 
 这本手册写给修改、评审和维护 PowerContext 的人。它从项目的公开讨论回到源码，解释设计取舍的来由、修改行为所需的证据，以及跨模块问题该由谁核实。
 
-**本手册仅供参考。** 处理当前变更时，以对应版本的源码行为和维护者最新公开决定为准。涉及正式评审或合并权限，另查项目治理与任命。[治理约定](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/GOVERNANCE.md) [模块维护名单](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/MAINTAINERS.md)
+**本手册仅供参考。** 处理当前变更时，以对应版本的源码行为和维护者最新公开决定为准。涉及正式评审或合并权限，另查项目治理与任命。[治理约定][src-governance] [模块维护名单][src-maintainers]
 
 Claude、Codex 和 AGY 可从 [Agent 阅读入口](AGENTS.md)按任务先选两页。
 
@@ -30,8 +30,13 @@ Claude、Codex 和 AGY 可从 [Agent 阅读入口](AGENTS.md)按任务先选两�
 
 资料覆盖 `oceanbase/powercontext` 截至 **2026-12-02** 快照中可见的全部 **1,432 条拉取请求和 801 条议题**。从中建立了 738 条高信息量记录的索引，重点精读有争议、返工或明确决定的正文、正式评审、行内对话和结案留言，并沿讨论回查相关实现。全量是采集口径，文中案例是精选样本。案例数量不代表某类缺陷的发生率。
 
-源码统一固定在上游主干提交 `07f419041a7a3a53d9671e44f1bb74069c19e38c`。源码链接指向这一版本，讨论链接定位到原单或具体发言。归档日的单据状态和固定提交的实现各有时间边界。[固定版本的项目说明](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/README_CN.md) [固定版本的评审约定](https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/REVIEW.md)
+源码统一固定在上游主干提交 `07f419041a7a3a53d9671e44f1bb74069c19e38c`。源码链接指向这一版本，讨论链接定位到原单或具体发言。归档日的单据状态和固定提交的实现各有时间边界。[固定版本的项目说明][src-readme-cn] [固定版本的评审约定][src-review]
 
 - **已合入**的拉取请求记录了被接受的改动。若合入的是设计提案，还需看实施与发布证据，才能承诺用户可用。
 - **关闭未合入**的拉取请求保留了反例、放弃原因或拆分建议。**已关闭**的议题须读结案理由，它可能已修复，也可能被替代或延期。
 - **开放**表示仍在讨论或评审。某个版本曾获批准、曾被要求修改，都只描述那一轮评审。正文会说明哪些发现已复核，哪些仍待决定。
+
+[src-governance]: https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/GOVERNANCE.md
+[src-maintainers]: https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/MAINTAINERS.md
+[src-readme-cn]: https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/README_CN.md
+[src-review]: https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/REVIEW.md
