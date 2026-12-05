@@ -6,7 +6,7 @@
 
 ## 从目录变化到版本切换
 
-两轮扫描得到相同内容摘要且与在用版本不同时，复制出只读快照，在快照上检查、启动新宿主并准备注册，最后才替换旧注册。两轮扫描都找不到目录才移除插件。插件目录本身可用符号链接切换部署目标。目录内部指向本插件的链接要复制其内容，越出目录则检查失败。各 Server 进程保有自己的快照，清理时看进程持有的锁。在用版本不能因别的进程启动或回收旧目录而消失。[PR #2638（MERGED）][pr-2638] [PR #2638（MERGED） · 注册失败保留旧版][pr-2638-d4570664089]
+两轮扫描摘要一致且有变化，才复制只读快照。新版检查、宿主启动与注册准备成功后切换。连续两轮找不到目录才移除。目录可用链接切换，内部链接须落在插件内。每个 Server 持锁保护在用快照。12-05，.pluginignore 列出的顶层条目不进摘要或快照，文件本身参与版本。被忽略的运行依赖也无法从快照使用。 [PR #3015（MERGED） · 12-05 增量][v3-pr-3015] [快照包含范围][v3-plugins-md-l518-l526] [PR #2638（MERGED）][pr-2638] [PR #2638（MERGED） · 注册失败保留旧版][pr-2638-d4570664089]
 
 ## 评审怎样划界
 
@@ -27,3 +27,5 @@ frf12 复查时，真实 Server 上跨版本读文件的问题已修。遇到循
 [pr-2659-r5910450361]: https://github.com/oceanbase/powercontext/pull/2659#pullrequestreview-5910450361
 [pr-2659-r5911716595]: https://github.com/oceanbase/powercontext/pull/2659#pullrequestreview-5911716595
 [pr-2659]: https://github.com/oceanbase/powercontext/pull/2659
+[v3-pr-3015]: https://github.com/oceanbase/powercontext/pull/3015
+[v3-plugins-md-l518-l526]: https://github.com/oceanbase/powercontext/blob/bb7cedf2d1dc5d0e83b1e9cc04f7e6ee2e0d682c/docs/en/docs/develop/plugins.md#L518-L526

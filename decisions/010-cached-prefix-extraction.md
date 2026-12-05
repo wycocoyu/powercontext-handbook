@@ -6,7 +6,7 @@
 
 ## 本轮允许引用什么
 
-模型曾把注入提示里的旧记忆写成这轮的新事实，还给了一个真实存在的 Source ID。评审用模拟回复跑到落库才发现，该 Source 根本没有这条事实。抽取只能引用本轮实际采集、可按 Source 核对的内容。工具结果若有缺段，或重试时得到不同的分片，不能拿前缀补齐出处。引用需要能在注入前采集的本轮材料中核对。指令排除注入的旧内容，本轮工具参数、结果或错误随 Source 保存。只有属于同一轮且顺序完整的分片能走前缀路径，否则用已存 Source 普通抽取。[同一轮的分片与句柄][src-prefixed-extraction-l96] [PR #2435（MERGED） · 有效 ID 与实际出处][pr-2435-d4455178440] [PR #2435（MERGED） · 完整采集的取舍][pr-2435-c6653005788] [PR #2435（MERGED） · 分片重试的边界][pr-2435-c6986882558]
+评审让模型把注入的旧记忆写成新事实并引用有效 Source ID，直到查落库内容才发现该 Source 没有这条事实。抽取只认注入前采到的本轮材料，包括工具参数、结果与错误。缺片、重试分片不同或顺序不全时，用已存 Source 普通抽取。 [同一轮的分片与句柄][src-prefixed-extraction-l96] [PR #2435（MERGED） · 有效 ID 与实际出处][pr-2435-d4455178440] [PR #2435（MERGED） · 完整采集的取舍][pr-2435-c6653005788] [PR #2435（MERGED） · 分片重试的边界][pr-2435-c6986882558]
 
 ## 何时值得复用
 
@@ -19,7 +19,7 @@
 
 固定版先估算追加指令、未缓存输入和折价的缓存输入。句柄过期、无法匹配完整回合、缺少计数或估价没有节省时，Core 用同一批 Source 普通抽取。历史实验用过后来移出该 PR 的加密回执，因此这组数字只说明当时两种输入的成本差，不能证明当前强制模式可用。超大 Source 在低输入预算下的恢复也仍有已知限制。[成本判断和拒绝条件][src-prefixed-extraction-l144] [PR #2435（MERGED）][pr-2435] [PR #2435（MERGED） · 最终复核范围][pr-2435-r5969662180]
 
-跨用户轮持久重放另有开放提案。在受审提交 `a9e6ba84`，短会话能重放，进程内滚动保存仍会丢掉较早的块。评估跨轮历史时，应单独核对持久性和两次准入。[进程内重放的适用范围](../practices/cross-surface-coordination.md#哪些对齐应当另开一单) [PR #2864（OPEN） · 开放提案的受审版本][pr-2864-r6090262894]
+跨轮持久重放另有开放提案。受审版本短会话可重放，内存滚动仍会丢早期块。[进程内复用与隔离边界](../practices/cross-surface-coordination.md#哪些对齐应当另开一单) [PR #2864（OPEN） · 开放提案的受审版本][pr-2864-r6090262894]
 
 [src-prefix-store-l15]: https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/gateway/crates/pc-gateway-core/src/prefix_store.rs#L15-L45
 [src-prefixed-extraction-l15]: https://github.com/oceanbase/powercontext/blob/07f419041a7a3a53d9671e44f1bb74069c19e38c/src/powercontext/builtin/artifacts/atomic_memory/prefixed_extraction.py#L15-L28
