@@ -19,8 +19,9 @@ Ops 有独立运行环境。可信启动方固定目标解释器、Server 版本
 | 保存连接 | 连接编辑器保存配置。用户明确激活已有 Server，再选择可访问的 Scope。[连接与身份][src-desktop-readme-zh-l47] |
 | 读取记忆 | 激活后在所选 Scope 搜索并读取精确修订。运维就绪探测被拒时，按原有业务权限判断能否继续。[记忆页入口][src-desktop-readme-zh-l9] [PR #2361（MERGED） · 就绪观察与业务授权][pr-2361-r5772325500] |
 | 安装本机服务 | 总览只在 `previewMode` 启用，服务页只在 `model.simulated` 启用。两处回调都等待计时器再更新界面。产品模式显示不可用并禁用安装按钮。[总览回调][src-app-l804] [服务页回调][src-serviceagentworkspace-l1108] [按钮条件][src-localservicedeploymentdialog-l145] |
+| 所选服务掉线 | 12-05，macOS/Windows 的 Tauri 产品模式可开启原生通知。活动连接须先可达，再出现规定的网络、超时、服务或未就绪错误，同次掉线只提示一次。安装按钮仍按上述两个预览条件启用。 [PR #3033（MERGED） · 12-05 增量][v3-pr-3033] [平台、开关与触发][v3-desktop-preferences-ts-l119-l165] [总览安装][v3-app-tsx-l826-l836] [服务页安装][v3-serviceagentworkspace-tsx-l1107-l1118] |
 
-预览安装结束只能证明预览界面走完。主张已在本机安装，需要从实际用户入口追到原生调用，再查受管服务的操作结果。桌面重构的评审也用真实操作来区分产品反馈和模拟反馈。[PR #2730（MERGED） · 产品模式的操作边界][pr-2730-d4649109173]
+预览计时结束只证明模拟流程走完。本机安装需从产品入口追到原生调用，再查受管服务的操作结果。 [PR #2730（MERGED） · 产品模式的操作边界][pr-2730-d4649109173]
 
 ## 两种不同的验收
 
@@ -45,3 +46,7 @@ Ops 有独立运行环境。可信启动方固定目标解释器、Server 版本
 [pr-2286-r5692193445]: https://github.com/oceanbase/powercontext/pull/2286#pullrequestreview-5692193445
 [pr-2503-r5796693065]: https://github.com/oceanbase/powercontext/pull/2503#pullrequestreview-5796693065
 [pr-2503-r5802408456]: https://github.com/oceanbase/powercontext/pull/2503#pullrequestreview-5802408456
+[v3-pr-3033]: https://github.com/oceanbase/powercontext/pull/3033
+[v3-desktop-preferences-ts-l119-l165]: https://github.com/oceanbase/powercontext/blob/bb7cedf2d1dc5d0e83b1e9cc04f7e6ee2e0d682c/desktop/ui/src/app/desktop-preferences.ts#L119-L165
+[v3-app-tsx-l826-l836]: https://github.com/oceanbase/powercontext/blob/bb7cedf2d1dc5d0e83b1e9cc04f7e6ee2e0d682c/desktop/ui/src/app/App.tsx#L826-L836
+[v3-serviceagentworkspace-tsx-l1107-l1118]: https://github.com/oceanbase/powercontext/blob/bb7cedf2d1dc5d0e83b1e9cc04f7e6ee2e0d682c/desktop/ui/src/app/ServiceAgentWorkspace.tsx#L1107-L1118

@@ -11,11 +11,13 @@
 
 ## 假宿主会漏掉什么，真实宿主又证明了什么
 
-**夹具跳过了哪一步？** 直接向钩子脚本喂入事件，可以验证参数，却跳过宿主信任与 MCP 工具发现。后来用隔离主目录安装插件，让 `codex exec` 连接启用 Bearer 认证的 Server 和 SQLite。首轮评审发现第一次模型请求早于工具就绪，连审批拒绝的断言都没走到。[PR #2624（MERGED） · 工具发现时序][pr-2624-r5888561358]
+Hook 事件夹具跳过信任和工具发现。隔离安装后用 codex exec 连 Bearer Server 与 SQLite，才看到首次模型请求早于工具就绪，测试在批准前就退出。 [PR #2624（MERGED） · 工具发现时序][pr-2624-r5888561358]
 
-**什么算跑通？** 恢复授权后要实际写入并搜到记忆。早期版本走到搜索仍可能收到 422。修订后的 Linux、Codex 0.167.2、Python 3.12 组合才完成这条路径。模型使用固定响应，这次实测覆盖了真实宿主的授权与调用时序。[PR #2624（MERGED） · 复核环境和范围][pr-2624-r5900491544]
+恢复授权后实际写入并搜到记忆。早期仍可收到 422。复核通过的组合是 Linux、Codex 0.167.2、Python 3.12，使用固定模型响应。 [PR #2624（MERGED） · 复核环境和范围][pr-2624-r5900491544]
 
-Gateway 评审同样分层。hidb4ai 先用实际二进制、本地 HTTP 和脚本故障核对重复发送等问题。待 Core 拆分实现可用，又把真实 Core、Gateway、SQLite 和本地上游连起来，验证认证、注入与采集。评审特意保留了未覆盖项，包括真实供应方质量、计费和后台抽取。若结论涉及真实供应方，就要记录实际目标、模式、请求路径和观察结果。未合入的加密项方案即便有真实 API 试验，也不能据此声明产品支持该模式。[PR #2307（MERGED） · 组合进程验证][pr-2307-r5710416578] [PR #2429（CLOSED，未合入） · 关闭未合入的决定][pr-2429-c6910396020]
+Gateway 先用真实二进制与脚本故障查重发，再连 Core、SQLite、本地上游查认证、注入与采集。供应方质量、计费和后台抽取另验。未合入的加密项方案只代表当次指定目标的 API 试验。 [PR #2307（MERGED） · 组合进程验证][pr-2307-r5710416578] [PR #2429（CLOSED，未合入） · 关闭未合入的决定][pr-2429-c6910396020]
+
+**重复回合。** 分支用已安装 Hook、Uvicorn 和 SQLite 重放 (A, A, B, A)，每轮另送一次工具循环。按 Scope、日志位置读回恰好四条且 turn ID 互异。另一用例从安装生成的 MCP 配置实际调用，核对 Scope 改写、ask 和 Handoff 回读。模型受控。Desktop 2.38.0、agy CLI 1.5.25 是录制载荷的版本，重放不能替代活宿主验收。 [PR #2876（OPEN） · 12-05 增量][v3-pr-2876] [循环与数据库断言][v3-test-antigravity-service-chain-py-l240-l279] [实际 MCP 入口和结果][v3-test-antigravity-service-chain-py-l380-l402] [两端载荷版本][v3-recorded-antigravity-payloads-json-l2-l5]
 
 ## 数据库用旧包制造历史，用断点验证恢复
 
@@ -52,15 +54,15 @@ WorkBuddy 评审原案中，本地模型每次返回 101 个输入、7 个输出
 
 ## 延迟指标必须有分母
 
-Rust 词法分析试点先核对输出顺序、重复项和编码一致，再预热同一语料、交替两端顺序，取九轮中位数。作者对一次指定提交的报告列出 12 篇中文文档共 101,036 字符，Python 为 133.866 毫秒，Rust 为 15.118 毫秒。同一短查询连续执行 1,000 次是另一项负载。计时含 Python 与 Rust 间的转换，未计读盘、HTTP、数据库和召回。作者原话是“不能据此声称整个 PowerContext 请求快 8.85 倍”。该 PR 后来把目标扩到默认入口，快照时仍开放。早期试点的结果不能替代新安装物和整条请求路径的验证。[PR #2735（OPEN） · 原始性能测量][pr-2735-c7038844602] [PR #2735（OPEN）][pr-2735]
+冻结语料、核对顺序重复与编码，预热后交替执行取九轮中位数。Rust 试点中 12 篇中文文档共 101,036 字符，Python 133.866 毫秒、Rust 15.118 毫秒。计时含两端转换，未含读盘、HTTP、数据库及召回。短查询连跑 1,000 次是另一负载。快照时 PR 已扩大目标仍开放，这组数只适用于试点。 [PR #2735（OPEN） · 原始性能测量][pr-2735-c7038844602] [PR #2735（OPEN）][pr-2735]
 
-规模实测还要区分风险和已发生的违约。一次 Source 提案中，PsiACE 观察到已有 5,000 条记录时，追加一条会删除 5,000 行、插入 5,001 行。他建议增量维护，或者按预期规模说明全量替换的代价，并明确标作非阻塞，因为当时没有错误结果或违反延迟预算的证据。该 PR 关闭未合入。另一份诊断清理方案则在评审中既有查询计划也有行为反例。前者显示分批清理仍反复排序，后者通过真实 SQLite 证实它会删除在既定保留策略下应留下的记录。[PR #1717（CLOSED，未合入） · 写放大与延迟证据][pr-1717-d4078336625] [PR #2940（OPEN） · 清理查询计划][pr-2940-d4750728481] [PR #2940（OPEN） · 保留策略反例][pr-2940-r6143756687]
+一次追加出现删 5,000 行、插 5,001 行，缺少结果或延迟违约证据，见[非阻塞判据](../review/blocking-vs-nonblocking.md#可以记录风险并继续的情形)。另一份诊断清理评审既看到反复排序，也在 SQLite 复现删掉应保留的行，后者可独立要求修改。 [PR #1717（CLOSED，未合入） · 写放大与延迟证据][pr-1717-d4078336625] [PR #2940（OPEN） · 清理查询计划][pr-2940-d4750728481] [PR #2940（OPEN） · 保留策略反例][pr-2940-r6143756687]
 
 ## 原生平台和 CI 结果要读到最后一个动作
 
 Kimi Code 把路径当作工作区绑定键。Windows 上，目录联接和同一路径的大小写变体曾使调用落回默认 Scope。修复后的本机 Node 用例验证了三个入口能找回同一绑定。在 POSIX 上，先折叠 `..` 再跟随符号链接，会得到不同目录。评审用 WSL Ubuntu 的真实链接单独复现，随后复核直接解析原始路径的修订。一个操作系统上的通过不能推翻另一个上的反例。[PR #2043（MERGED） · 错误工作区绑定][pr-2043-d4306010304] [PR #2043（MERGED） · Windows 别名复核][pr-2043-d4307699280] [PR #2043（MERGED） · POSIX 路径反例][pr-2043-d4309881503] [PR #2043（MERGED） · 修正路径顺序][pr-2043-d4311053988]
 
-CI 超时也要写清停在哪里。Gateway 一次评审看到 53 个真实监听器用例全部通过，作业却在清理步骤撞到 20 分钟上限。另一例的升级任务执行后上传证据连接重置，矩阵缺少结果。前者足以报告监听器用例执行成功，后者不足以签署最终发行包升级验收。两者都不能仅凭红色状态推断产品回归，也不能因 PR 后来合入就补记为绿。[PR #2630（MERGED） · 作业清理阶段超时][pr-2630-c6998616377] [PR #2713（MERGED） · 合入后验收缺口][pr-2713-c7156169636]
+Gateway 的 53 个监听器用例已过，作业在清理时撞 20 分钟上限。另一次升级的证据上传连接重置，矩阵缺格。报告各自到达的动作，发行包验收须等矩阵证据齐全。 [PR #2630（MERGED） · 作业清理阶段超时][pr-2630-c6998616377] [PR #2713（MERGED） · 合入后验收缺口][pr-2713-c7156169636]
 
 [pr-2307-r5710255070]: https://github.com/oceanbase/powercontext/pull/2307#pullrequestreview-5710255070 "hidb4ai · They do not establish real-provider or real-Core acceptance."
 [pr-2307-r5710416578]: https://github.com/oceanbase/powercontext/pull/2307#pullrequestreview-5710416578
@@ -94,3 +96,7 @@ CI 超时也要写清停在哪里。Gateway 一次评审看到 53 个真实监�
 [pr-2043-d4311053988]: https://github.com/oceanbase/powercontext/pull/2043#discussion_r4311053988
 [pr-2630-c6998616377]: https://github.com/oceanbase/powercontext/pull/2630#issuecomment-6998616377
 [pr-2713-c7156169636]: https://github.com/oceanbase/powercontext/pull/2713#issuecomment-7156169636
+[v3-pr-2876]: https://github.com/oceanbase/powercontext/pull/2876
+[v3-test-antigravity-service-chain-py-l240-l279]: https://github.com/oceanbase/powercontext/blob/489ca7d095dce4529f2925b7891229cb516f07a9/tests/e2e/test_antigravity_service_chain.py#L240-L279
+[v3-test-antigravity-service-chain-py-l380-l402]: https://github.com/oceanbase/powercontext/blob/489ca7d095dce4529f2925b7891229cb516f07a9/tests/e2e/test_antigravity_service_chain.py#L380-L402
+[v3-recorded-antigravity-payloads-json-l2-l5]: https://github.com/oceanbase/powercontext/blob/489ca7d095dce4529f2925b7891229cb516f07a9/tests/antigravity_plugin/fixtures/recorded_antigravity_payloads.json#L2-L5

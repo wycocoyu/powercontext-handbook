@@ -20,7 +20,7 @@ SQLite 历史扩展列声明了 DEFAULT，应用省略该列时仍可能写入�
 
 ### 限量后还有哪些项
 
-默认 Atomic 对账把唯一可修订的事实放在第 101 位，再检查其身份进入比较。分页接口让两个集合各含一篇同名文档，比对所有分页和不分页的对象及顺序。[限量前先确定承诺保留的集合](../decisions/preferences-and-biases.md#七限量前先确定承诺保留的集合)
+[限量的对照样本](../decisions/preferences-and-biases.md#七限量前先确定承诺保留的集合)分别检验第 101 条可修订记忆、同名文档分页后的身份和顺序。
 
 ## 边界与授权
 
@@ -32,15 +32,15 @@ SQLite 历史扩展列声明了 DEFAULT，应用省略该列时仍可能写入�
 
 ### Python、HTTP 与 MCP 的公开入口
 
-枚举在内部已定义，公开 Python 导入漏导出，调用方与整份 HTTP/SDK 测试在收集阶段就失败。宿主另一端还可能把可恢复的前置条件失败显示为服务不可用。
+内部枚举漏从 Python 包导出，公开导入和测试收集均失败。DSH 也曾把前置条件失败显示成掉线。
 
-从公开包导入，再经 HTTP 或相应 MCP 工具到同一 Server。分别核对成功数据、错误码和调用方下一步。工具注解只向宿主描述副作用。[PR #1949（MERGED）][pr-1949-d4284741962] [PR #1883（MERGED）][pr-1883-d4216322195] [PR #2041（MERGED）][pr-2041]
+从公开包导入，再经 HTTP/MCP 核对成功数据、业务错误及恢复动作。宿主注解不能授予权限。 [PR #1949（MERGED）][pr-1949-d4284741962] [PR #1883（MERGED）][pr-1883-d4216322195] [PR #2041（MERGED）][pr-2041]
 
 ### 宿主能力与插件重载
 
-从全局操作表生成工具会使能力不同的宿主都展示同一组工具。另一个已合入案例中，更新磁盘目录后，在途的旧插件调用读到了新版本。
+列表检查要覆盖当前目标的真实工具和公开操作。分支补入 `get_artifact_processing_status` 的绑定。临时移除这项后，显式传 Scope 的两例仍绿，省略 Scope 的两个入口均失败。
 
-检查每个目标安装后的工具列表与能力表，再让旧请求跨过一次重载，核对它读到的文件版本。两项分别验证声明与执行。[PR #1691（CLOSED，未合入）][pr-1691-d4089208697] [PR #2638（MERGED）][pr-2638-d4579642799]
+从 current/selection 操作及运行时 MCP 注册取样，经直接和懒加载入口传错或省略 Scope，查最终绑定和审批决定。插件重载另让旧请求跨过换版，核对原文件版本。 [PR #2876（OPEN） · 12-05 增量][v3-pr-2876] [省略与显式传入][v3-test-antigravity-hooks-py-l1122-l1155] [运行时工具表][v3-test-antigravity-hooks-py-l1188-l1205] [PR #1691（CLOSED，未合入）][pr-1691-d4089208697] [PR #2638（MERGED）][pr-2638-d4579642799]
 
 ### Desktop 打包、平台路径与撤权
 
@@ -58,9 +58,9 @@ Dashboard 转发层把重复参数压成单值，直连 Artifact 接口只返回
 
 ### 测试与夹具
 
-MCP 服务最后列出了工具，宿主的第一轮模型请求却早于工具发现。测试在批准动作前就退出。还有些断言只看 409，合法的另一种冲突也能让用例通过。
+真实 Codex 首轮可能早于工具发现。另有用例只断言 409，命中错误的冲突原因也能通过。
 
-先确认宿主已发现目标工具，再观察实际批准、写入与读回。冲突分支同时断言业务错误码。真实 Codex 的这次验收使用夹具模型。[PR #2624（MERGED）][pr-2624-d4561526111] [PR #2624（MERGED）][pr-2624-r5900491544] [PR #2787（MERGED）][pr-2787-d4682935297]
+确认工具就绪后实际批准、写入并读回。冲突同时核对业务码。[宿主实测范围](../practices/testing-and-verification.md#假宿主会漏掉什么真实宿主又证明了什么)注明固定模型。 [PR #2624（MERGED）][pr-2624-d4561526111] [PR #2624（MERGED）][pr-2624-r5900491544] [PR #2787（MERGED）][pr-2787-d4682935297]
 
 ### 知识库解析的分块位置
 
@@ -99,3 +99,6 @@ MCP 服务最后列出了工具，宿主的第一轮模型请求却早于工具�
 [pr-2880-d4733709490]: https://github.com/oceanbase/powercontext/pull/2880#discussion_r4733709490
 [pr-2880-r6131778306]: https://github.com/oceanbase/powercontext/pull/2880#pullrequestreview-6131778306
 [is-2849-c7213325779]: https://github.com/oceanbase/powercontext/issues/2849#issuecomment-7213325779
+[v3-pr-2876]: https://github.com/oceanbase/powercontext/pull/2876
+[v3-test-antigravity-hooks-py-l1122-l1155]: https://github.com/oceanbase/powercontext/blob/489ca7d095dce4529f2925b7891229cb516f07a9/tests/antigravity_plugin/test_antigravity_hooks.py#L1122-L1155
+[v3-test-antigravity-hooks-py-l1188-l1205]: https://github.com/oceanbase/powercontext/blob/489ca7d095dce4529f2925b7891229cb516f07a9/tests/antigravity_plugin/test_antigravity_hooks.py#L1188-L1205

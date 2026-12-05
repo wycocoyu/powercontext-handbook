@@ -6,10 +6,10 @@
 | --- | --- | --- |
 | Source（来源证据） | 适配器解析输入或定位外部材料，采集后在相应 Scope 的 Source journal 有记录。采集可以先于任何模型处理。 | 保留 Source 引用、实际材料与绑定的 Definition 身份。同一身份下更改内容重新提交，会把两次观察混为一谈。[Source 工作流][src-sources] [PR #2004（MERGED）][pr-2004] |
 | Artifact / Revision（制品及修订） | family 服务按规则写入可复用内容。相同制品身份可有多个不可变修订。head 是当前版本的入口。lineage 记录该修订使用的 Source 和其他制品引用。 | 引用 Scope 下的精确 family、制品 ID、revision。用最新 head 替换旧引用，会让历史结论依赖后来改写的内容。[Core 协议][src-core-protocol] |
-| Candidate / Review（待审候选与审批） | 走候选流程时，提案带有自己的 `version`。修订待审提案使版本增加。对刚审过的版本显式批准，才会提交结果并留下审批决定。拒绝是终态，可另提新候选。 | 查看候选版本、决策与精确的结果引用。启用授权时还需 `scope.review`、证据与目标权限。获权的提案者可以批准自己的候选。若部署承诺独立人工审核，必须分开身份和凭据。宿主确认提示不能证明是谁批准。[PR #2041（MERGED）][pr-2041] [候选与权限][src-review-candidates] |
+| Candidate / Review（候选与审批） | 对候选的特定 version 作决定，修订待审提案会增版。显式拒绝为终态，可另提。特定 Scope 的例行生成可在创建事务内获批。 | 查候选版本、决策身份和结果修订。独立人工审核须分开身份和凭据。[自动审批的来源与权限](../decisions/001-review-authority.md#后来的提案与适用边界) [PR #2041（MERGED）][pr-2041] [候选与权限][src-review-candidates] |
 | 派生投影 | 检索、列表或当前状态的读取视图从权威记录产生。声明缺失或无法核实，可给出中性的 `untrusted` / `unknown`。可信度声明本身不赋予排序加分或写权限。 | 用原 Definition、已保留的材料和精确修订重建。原材料损坏或数据库读取失败应暴露错误，以今天的默认值重算旧摘要会使证据无法复核。[PR #2004（MERGED）][pr-2004] [PR #2004（MERGED）][pr-2004-d4279839051] |
 
-同一句部署结论可以是一条已采集的 Source、某条 Atomic Memory 的正文，或某次召回的片段。分别查 Source 日志、精确制品修订和当次准备记录，得到的证据才对应所问的问题。是否经过 Candidate 取决于写入方式。Experience、Skill 的生成提案要经审核，支持显式创建的制品族也可直接写入正式修订。[上下文形成与使用][src-architecture]
+同一句结论可出现在 Source、Atomic 修订和召回片段里，分别查看日志、精确修订和准备记录。显式创建可直接写正式修订。生成候选按其来源与 Scope 审批配置处理。 [上下文形成与使用][src-architecture]
 
 ## 两类 Memory 的同名操作
 
@@ -26,11 +26,11 @@ Topic 的一个窗口若产生不合格的 proposal，整个窗口不发布，�
 
 | 事件与事实来源 | 可以确认 | 下一步仍需谁确认 |
 | --- | --- | --- |
-| PreparedContext Receipt，来自一次 Core 准备执行 | 调用方可用 `include_receipt` 请求解释本次检索选择、遗漏和最终组装的字节关联。公开回执不复制正文，构造失败或超过 8192 字节时可省略，准备结果仍返回。 | 宿主是否注入、模型是否看见或采用，要分别观察宿主与模型调用。回执不能代替模型请求的准入。[PR #2258（MERGED）][pr-2258-c6516345810] [Issue #2235（CLOSED）][is-2235-c6399038216] [同次执行的回执构建][src-receipt-builder-l277] |
+| PreparedContext Receipt，Core 准备执行 | 显式请求时说明该次选择、遗漏与字节关联，公开回执不含正文，超 8192 字节或构建失败时可省略。 | 注入、模型采用和请求准入各自核实。 [PR #2258（MERGED）][pr-2258-c6516345810] [Issue #2235（CLOSED）][is-2235-c6399038216] [同次执行的回执构建][src-receipt-builder-l277] |
 | Gateway Admission，来自 Core 的 `before_send` | Core 对最终渲染的载荷作出有期限的裁决。特权发送使用 Core 返回的目标、协议与绑定。 | Gateway 执行裁决。`block` 或 `withhold` 时上游接收零字节。获准尝试后，由传输端报告确定未发、已交付或结果不明。获得许可本身不能证明上游已收到。[PR #2313（MERGED）][pr-2313] [PR #2516（MERGED）][pr-2516] [PR #2630（MERGED）][pr-2630] |
 | Response Release，来自 Core 的 `before_release` 和 Gateway 的执行 | 对应本次实际发送的响应可否交给客户端。流式内容同样要检查后才交付。拒绝释放时扣留内容并取消上游。 | 上游处理可能已经发生。传输结果不明时保留该状态，不能因没有交付给客户端就自动重发。[PR #2307（MERGED）][pr-2307-r5710255070] [发送与释放实现][src-executor] |
-| Handoff Rollover，来自发送方宿主 | 宿主选择换窗，按需准备临时 Handoff 或提交持久修订，再把精确对象交给绑定在原 Scope 的新会话。`rollover_reasons` 只记录准备动机。 | 新会话重新核对对象、证据、当前工作状态、能力与授权。交付成功还要等接收回执才能声明接受。[PR #1783（MERGED）][pr-1783-d4228042792] [PR #1783（MERGED）][pr-1783-d4237471119] |
-| Handoff Acceptance，来自接收方持久确认 | 接收方核对指定准备值或已提交修订后记录确认。后续使用 `handoff_receipt_ref` 要求对应已提交修订的精确 accepted 回执。 | 接收不授予执行权限。未确认前保留原会话。已提交的版本可重送，仅有准备值且载体丢失时回到原会话重新准备。[PR #1783（MERGED）][pr-1783-d4237471930] [交接与回执接口][src-interfaces] |
+| Handoff Rollover，发送方宿主 | 记录换窗动机，将临时准备值或已提交修订交给原 Scope 的新会话。 | 接收方复核对象、现场和权限，记录接受。[失败恢复](../decisions/006-handoff-rollover.md#失败后从哪里恢复) [PR #1783（MERGED）][pr-1783-d4228042792] [PR #1783（MERGED）][pr-1783-d4237471119] |
+| Handoff Acceptance，接收方 | 接受后留下回执。使用 handoff_receipt_ref 须精确匹配已提交修订的 accepted 回执。 | 后续执行另核授权，确认前保留原会话。 [PR #1783（MERGED）][pr-1783-d4237471930] [交接与回执接口][src-interfaces] |
 
 ## Scope、Target、Capability Matrix 各回答什么
 
